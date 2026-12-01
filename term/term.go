@@ -2,6 +2,7 @@ package term
 
 import (
 	"encoding/base64"
+	"log"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -148,6 +149,7 @@ func (t *Term) start(cols, rows int) error {
 		}
 		return true
 	})
+	boundSequences(emu)
 
 	cmd := exec.Command(t.argv[0], t.argv[1:]...)
 	cmd.Env = append(os.Environ(), "TERM=xterm-256color", "COLORTERM=truecolor")
@@ -187,9 +189,7 @@ func (t *Term) start(cols, rows int) error {
 		for {
 			n, err := ptmx.Read(buf)
 			if n > 0 {
-				t.mu.Lock()
-				emu.Write(buf[:n])
-				t.mu.Unlock()
+				t.feed(emu, buf[:n])
 				select {
 				case output <- struct{}{}:
 				default:
@@ -219,6 +219,35 @@ func (t *Term) start(cols, rows int) error {
 		})
 	}()
 	return nil
+}
+
+func (t *Term) feed(emu *vt.Emulator, p []byte) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	defer func() {
+		if r := recover(); r != nil {
+			log.Printf("emulator panicked, dropped the rest of a %d byte read: %v", len(p), r)
+			// the parser is still mid-sequence
+			defer func() { recover() }()
+			emu.Write([]byte{ansi.CAN})
+		}
+	}()
+	emu.Write(p)
+}
+
+// params is the parser's own storage, so the emulator's handler sees the lowered value
+func boundSequences(emu *vt.Emulator) {
+	limit := func(i int, most func() int) vt.CsiHandler {
+		return func(params ansi.Params) bool {
+			if v, _, ok := params.Param(i, 0); ok && v > most() {
+				params[i] = ansi.Param(most())
+			}
+			return false
+		}
+	}
+	emu.RegisterCsiHandler('r', limit(1, emu.Height))
+	emu.RegisterCsiHandler('s', limit(1, emu.Width))
+	emu.RegisterCsiHandler('b', limit(0, emu.Width))
 }
 
 const (
@@ -298,6 +327,7 @@ func (t *Term) input(in caution.TermInput) {
 }
 
 func (t *Term) Paste(text string) {
+	text = strings.ReplaceAll(text, "\x1b", "")
 	t.mu.Lock()
 	emu := t.emu
 	t.mu.Unlock()

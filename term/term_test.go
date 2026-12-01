@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/charmbracelet/x/vt"
 	"github.com/gorilla/websocket"
 	caution "github.com/nullentropy/caution"
 )
@@ -238,5 +239,60 @@ func TestScrollbackAndSelectionWorkOnRealOutput(t *testing.T) {
 	sc.until("the drag highlighted", func() bool { return sc.bgAt(7, 0) == selectionBg && sc.bgAt(8, 6) != selectionBg })
 	if got := selected(); got != "60\nalpha" {
 		t.Fatalf("drag selected %q, want \"60\\nalpha\"", got)
+	}
+}
+
+func (sc *screen) shows(text string) func() bool {
+	return func() bool {
+		for y := range 10 {
+			if sc.row(y) == text {
+				return true
+			}
+		}
+		return false
+	}
+}
+
+func TestMarginsPastTheScreenDoNotEndTheApp(t *testing.T) {
+	sc, _ := open(t, Options{Argv: []string{"sh", "-c",
+		`printf '\033[1;9999r\033[L\033[?69h\033[1;9999s\033[9999C\033[@\033[P\033H\r'; printf 'still here\n'; sleep 30`}})
+	sc.send("grid-size", map[string]any{"cols": 20, "rows": 10})
+	sc.until("output after the margins", sc.shows("still here"))
+}
+
+func TestRepeatCountIsBoundedByTheScreen(t *testing.T) {
+	sc, term := open(t, Options{Argv: []string{"sh", "-c", `printf 'A\033[65535b\nend\n'; sleep 30`}})
+	sc.send("grid-size", map[string]any{"cols": 20, "rows": 10})
+	sc.until("the output after the repeat", sc.shows("end"))
+	lines := make(chan int, 1)
+	term.s.Update(func() {
+		term.mu.Lock()
+		defer term.mu.Unlock()
+		lines <- term.emu.ScrollbackLen()
+	})
+	if got := <-lines; got > 20 {
+		t.Fatalf("a repeat count of 65535 pushed %d lines into scrollback on a 20x10 screen", got)
+	}
+}
+
+func TestPasteCannotEndBracketedPasteEarly(t *testing.T) {
+	emu := vt.NewEmulator(80, 24)
+	defer emu.Close()
+	term := &Term{emu: emu}
+	emu.WriteString("\x1b[?2004h")
+	term.Paste("echo safe\x1b[201~rm -rf ~\r")
+
+	want := "\x1b[200~echo safe[201~rm -rf ~\r\x1b[201~"
+	var got []byte
+	buf := make([]byte, 256)
+	for len(got) < len(want) {
+		n, err := emu.Read(buf)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got = append(got, buf[:n]...)
+	}
+	if string(got) != want {
+		t.Fatalf("the program received %q; want %q", got, want)
 	}
 }
