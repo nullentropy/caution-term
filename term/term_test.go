@@ -296,3 +296,21 @@ func TestPasteCannotEndBracketedPasteEarly(t *testing.T) {
 		t.Fatalf("the program received %q; want %q", got, want)
 	}
 }
+
+func TestRowsGoingBlankAsTheFrameChangesAreCleared(t *testing.T) {
+	sc, _ := open(t, Options{Argv: []string{"sh", "-c", `
+for i in 1 2 3 4 5 6 7 8 9 10; do printf '\033[%d;1Hstale' $i; done
+sleep 0.5
+printf '\033[44m'
+for i in 3 4 5 6 7 8 9 10; do printf '\033[%d;1H%20s' $i ''; done
+printf '\033[0m\033[2;1Hdone\033[K'
+sleep 30`}})
+	sc.send("grid-size", map[string]any{"cols": 20, "rows": 10})
+	sc.until("the first screen", func() bool { return sc.row(9) == "stale" })
+	sc.until("the second screen", func() bool { return sc.row(1) == "done" })
+	for y := 2; y < 10; y++ {
+		if got := sc.row(y); got != "" {
+			t.Fatalf("row %d still shows %q after it was blanked; screen:\n%s", y, got, sc.dump())
+		}
+	}
+}

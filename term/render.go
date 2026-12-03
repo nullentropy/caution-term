@@ -44,7 +44,8 @@ func (t *Term) render() {
 	changed := map[int][]caution.TermRun{}
 	for y := 0; y < h; y++ {
 		runs := t.onFrame(screen[y])
-		if !runsEqual(runs, t.shown[y]) {
+		// a blank row has no runs, the same as a row never sent
+		if prev, ok := t.shown[y]; !ok || !runsEqual(runs, prev) {
 			changed[y] = runs
 			t.shown[y] = runs
 		}
