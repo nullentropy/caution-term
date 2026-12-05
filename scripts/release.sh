@@ -45,21 +45,21 @@ for arch in arm64 amd64; do
 		MACOSX_DEPLOYMENT_TARGET=$min_macos \
 		CGO_CFLAGS="-O2 -g -mmacosx-version-min=$min_macos" \
 		CGO_LDFLAGS="-mmacosx-version-min=$min_macos" \
-		go build -trimpath -o "$work/caution-term-$arch" .
+		go build -trimpath -o "$work/cterm-$arch" .
 done
-lipo -create -output "$work/caution-term" "$work/caution-term-arm64" "$work/caution-term-amd64"
+lipo -create -output "$work/cterm" "$work/cterm-arm64" "$work/cterm-amd64"
 
-go run github.com/nullentropy/caution/cmd/appbundle -bin "$work/caution-term" -name "Caution Term" \
-	-id dev.caution.term -icon icon.png -o "$work/stage"
-app="$work/stage/Caution Term.app"
+go run github.com/nullentropy/caution/cmd/appbundle -bin "$work/cterm" -name "cterm" \
+	-id dev.caution.cterm -icon icon.png -o "$work/stage"
+app="$work/stage/cterm.app"
 plutil -replace CFBundleShortVersionString -string "$version" "$app/Contents/Info.plist"
 plutil -replace CFBundleVersion -string "$bundle_version" "$app/Contents/Info.plist"
 plutil -replace LSMinimumSystemVersion -string "$min_macos" "$app/Contents/Info.plist"
 codesign --force -s - "$app"
 codesign --verify --strict "$app"
 
-zip="$out/CautionTerm-$version-macos-universal.zip"
-latest="$out/CautionTerm-macos-universal.zip"
+zip="$out/cterm-$version-macos-universal.zip"
+latest="$out/cterm-macos-universal.zip"
 rm -f "$zip" "$latest"
 ditto -c -k --sequesterRsrc --keepParent "$app" "$zip"
 cp "$zip" "$latest"

@@ -1,4 +1,4 @@
-module github.com/nullentropy/caution-term
+module github.com/nullentropy/cterm
 
 go 1.26.0
 

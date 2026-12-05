@@ -1,28 +1,28 @@
 #!/bin/sh
 set -eu
 
-repo=${CAUTION_TERM_REPO:-nullentropy/caution-term}
-url=${CAUTION_TERM_URL:-}
-dest=${CAUTION_TERM_DEST:-/Applications}
-asset=CautionTerm-macos-universal.zip
+repo=${CTERM_REPO:-nullentropy/cterm}
+url=${CTERM_URL:-}
+dest=${CTERM_DEST:-/Applications}
+asset=cterm-macos-universal.zip
 
 fail() {
 	echo "install.sh: $*" >&2
 	exit 1
 }
 
-[ "$(uname -s)" = Darwin ] || fail "Caution Term is a macOS app"
+[ "$(uname -s)" = Darwin ] || fail "cterm is a macOS app"
 
 if [ -z "$url" ]; then
 	case $repo in
 	*/*) ;;
-	*) fail "CAUTION_TERM_REPO must be in owner/name form, such as nullentropy/caution-term, got: $repo" ;;
+	*) fail "CTERM_REPO must be in owner/name form, such as nullentropy/cterm, got: $repo" ;;
 	esac
 	url="https://github.com/$repo/releases/latest/download/$asset"
 fi
 
 [ -d "$dest" ] || fail "$dest does not exist"
-[ -w "$dest" ] || fail "cannot write to $dest; run as an admin user or set CAUTION_TERM_DEST"
+[ -w "$dest" ] || fail "cannot write to $dest; run as an admin user or set CTERM_DEST"
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -30,12 +30,12 @@ trap 'rm -rf "$work"' EXIT
 echo "Downloading $url"
 curl -fSL --progress-bar -o "$work/$asset" "$url" || fail "download failed: $url"
 ditto -x -k "$work/$asset" "$work/unzipped" || fail "could not unzip $asset"
-[ -d "$work/unzipped/Caution Term.app" ] || fail "$asset has no Caution Term.app"
+[ -d "$work/unzipped/cterm.app" ] || fail "$asset has no cterm.app"
 
-app="$dest/Caution Term.app"
+app="$dest/cterm.app"
 exe="$app/Contents/MacOS/"
 if pgrep -f "$exe" >/dev/null 2>&1; then
-	echo "Quitting the running Caution Term"
+	echo "Quitting the running cterm"
 	osascript -e "tell application \"$app\" to quit" >/dev/null 2>&1 || true
 	i=0
 	while pgrep -f "$exe" >/dev/null 2>&1 && [ $i -lt 20 ]; do
@@ -50,5 +50,5 @@ if pgrep -f "$exe" >/dev/null 2>&1; then
 fi
 
 rm -rf "$app"
-mv "$work/unzipped/Caution Term.app" "$app"
-echo "Installed Caution Term to $app"
+mv "$work/unzipped/cterm.app" "$app"
+echo "Installed cterm to $app"

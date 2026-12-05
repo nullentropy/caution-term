@@ -1,6 +1,6 @@
-# [Caution Term](https://nullentropy.github.io/caution-term/)
+# [cterm](https://nullentropy.github.io/cterm/)
 
-Caution Term is a small terminal for macOS. It runs your login shell with
+cterm is a small terminal for macOS. It runs your login shell with
 tabs, scrollback and mouse selection, and can put a shader over the whole
 window. It is built on [caution](https://github.com/nullentropy/caution).
 
@@ -21,15 +21,15 @@ To build from source:
 ## Install
 
 ```
-curl -fsSL https://raw.githubusercontent.com/nullentropy/caution-term/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/nullentropy/cterm/main/install.sh | sh
 ```
 
 This downloads the latest release into `/Applications`, replacing an existing
-`Caution Term.app` and quitting it first if it is running. Set
-`CAUTION_TERM_DEST` to install in another folder.
+`cterm.app` and quitting it first if it is running. Set
+`CTERM_DEST` to install in another folder.
 
 Or install from a release by hand. Unzip
-`CautionTerm-<version>-macos-universal.zip` and move `Caution Term.app` to
+`cterm-<version>-macos-universal.zip` and move `cterm.app` to
 Applications.
 
 The app is ad hoc signed, not notarized. A copy downloaded in a browser is
@@ -38,7 +38,7 @@ go to System Settings > Privacy & Security and choose Open Anyway, or clear
 the flag:
 
 ```
-xattr -dr com.apple.quarantine "/Applications/Caution Term.app"
+xattr -dr com.apple.quarantine "/Applications/cterm.app"
 ```
 
 ## Run from source
@@ -59,7 +59,7 @@ frame offscreen and quits.
 scripts/app.sh
 ```
 
-This writes `dist/Caution Term.app`, ad hoc signed, for your Mac's
+This writes `dist/cterm.app`, ad hoc signed, for your Mac's
 architecture. Drag it to Applications. Opened from Finder or the Dock, it takes
 `PATH` from your login shell and starts in your home folder.
 
@@ -71,8 +71,8 @@ Push a tag such as `v1.2.3`. `.github/workflows/release.yml` builds the app on
 a macOS runner and attaches these files to the release for that tag, creating
 the release if it does not exist:
 
-- `CautionTerm-<version>-macos-universal.zip`
-- `CautionTerm-macos-universal.zip`, the one `install.sh` downloads
+- `cterm-<version>-macos-universal.zip`
+- `cterm-macos-universal.zip`, the one `install.sh` downloads
 - `SHA256SUMS`
 
 To build the zips by hand:
@@ -135,11 +135,11 @@ still ones.
 ### Where things are kept
 
 Text size, the current look and the window's size are kept in
-`~/Library/Application Support/Caution Term/settings.json`.
+`~/Library/Application Support/cterm/settings.json`.
 
 ## Use the package
 
-The package is `github.com/nullentropy/caution-term/term`.
+The package is `github.com/nullentropy/cterm/term`.
 
 ```go
 w := term.NewWindow(session, term.WindowOptions{Fonts: term.LoadFonts(term.DefaultFonts)})

@@ -175,7 +175,7 @@ func open(t *testing.T, o Options) (*screen, *Term) {
 // child of TestOneWriteRendersAsOneFrame, one write much bigger than a pty
 // read with row 0 going A then B
 func init() {
-	if os.Getenv("CAUTION_TERM_ONE_WRITE") == "" {
+	if os.Getenv("CTERM_ONE_WRITE") == "" {
 		return
 	}
 	var b strings.Builder
@@ -191,7 +191,7 @@ func init() {
 }
 
 func TestOneWriteRendersAsOneFrame(t *testing.T) {
-	sc, _ := open(t, Options{Argv: []string{os.Args[0]}, Env: []string{"CAUTION_TERM_ONE_WRITE=1"}})
+	sc, _ := open(t, Options{Argv: []string{os.Args[0]}, Env: []string{"CTERM_ONE_WRITE=1"}})
 	sc.send("grid-size", map[string]any{"cols": 20, "rows": 10})
 	sawA := false
 	sc.until("the end of the write", func() bool {

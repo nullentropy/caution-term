@@ -7,8 +7,8 @@ import (
 	"os/exec"
 
 	caution "github.com/nullentropy/caution"
-	"github.com/nullentropy/caution-term/term"
 	"github.com/nullentropy/caution/native"
+	"github.com/nullentropy/cterm/term"
 )
 
 var (
@@ -22,7 +22,7 @@ var (
 func main() {
 	flag.Parse()
 	dir := term.PrepareBundle()
-	cfg := term.LoadSettings("Caution Term")
+	cfg := term.LoadSettings("cterm")
 	if *look != "" {
 		cfg.Look = *look
 	}
@@ -95,7 +95,7 @@ func main() {
 		log.Fatal(caution.Serve(*addr, mount))
 	}
 	err := native.Run(mount, native.Options{
-		Title: "Caution Term", W: cfg.W, H: cfg.H, Maximized: cfg.Maximized,
+		Title: "cterm", W: cfg.W, H: cfg.H, Maximized: cfg.Maximized,
 		CustomTitlebar: true, TitlebarStyle: "compact",
 		OnWindow: func(w, h int, maximized bool) {
 			cfg.W, cfg.H, cfg.Maximized = w, h, maximized
